@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AetherSearch — Private, Fast &amp; Unblocked DuckDuckGo Portal</title>
+  <meta name="description" content="A standalone interactive HTML search portal featuring DuckDuckGo Instant Answer API integration, live autocomplete, in-page AetherReader viewer, dark/light themes, and customizable shortcuts." />
+  <style>
+    :root {
+      --bg-primary: #090d16;
+      --bg-secondary: rgba(17, 24, 39, 0.78);
+      --bg-card: rgba(30, 41, 59, 0.58);
+      --bg-card-hover: rgba(51, 65, 85, 0.75);
+      --border-color: rgba(148, 163, 184, 0.16);
+      --border-focus: #f97316;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #f97316;
+      --accent-hover: #fb923c;
+      --accent-soft: rgba(249, 115, 22, 0.15);
+      --shadow-lg: 0 20px 45px -15px rgba(0, 0, 0, 0.65);
+      --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.25);
+      --input-bg: rgba(15, 23, 42, 0.88);
+      --pill-bg: rgba(30, 41, 59, 0.85);
+      --grid-line: rgba(148, 163, 184, 0.06);
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #f1f5f9;
+      --bg-secondary: rgba(255, 255, 255, 0.85);
+      --bg-card: rgba(255, 255, 255, 0.9);
+      --bg-card-hover: rgba(241, 245, 249, 0.98);
+      --border-color: rgba(15, 23, 42, 0.11);
+      --border-focus: #ea580c;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #ea580c;
+      --accent-hover: #f97316;
+      --accent-soft: rgba(234, 88, 12, 0.12);
+      --shadow-lg: 0 20px 45px -15px rgba(15, 23, 42, 0.14);
+      --shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --input-bg: rgba(255, 255, 255, 0.98);
+      --pill-bg: rgba(241, 245, 249, 0.92);
+      --grid-line: rgba(15, 23, 42, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    html, body {
+      min-height: 100vh;
+      width: 100%;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Ambient Background Layer */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+      background-image: 
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.45;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: 520px;
+      height: 520px;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.38), transparent 70%);
+      top: -120px;
+      left: -80px;
+    }
+
+    .orb-2 {
+      width: 560px;
+      height: 560px;
+      background: radial-gradient(circle, rgba(236, 72, 153, 0.28), transparent 70%);
+      bottom: -140px;
+      right: -100px;
+      animation-duration: 22s;
+    }
+
+    .orb-3 {
+      width: 420px;
+      height: 420px;
+      background: radial-gradient(circle, rgba(20, 184, 166, 0.28), transparent 70%);
+      top: 15%;
+      left: 52%;
+      animation-duration: 15s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(40px, 30px) scale(1.08); }
+    }
+
+    /* Header Navigation */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 36px;
+      background: var(--bg-secondary);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #f97316, #ef4444);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(249, 115, 22, 0.35);
+      transition: transform 0.25s ease;
+    }
+
+    .brand:hover .brand-logo {
+      transform: rotate(-6deg) scale(1.05);
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(249, 115, 22, 0.25);
+    }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    /* Main Content Container */
+    main {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 56px 24px 72px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: padding 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    main.has-results {
+      padding-top: 28px;
+    }
+
+    .hero-header {
+      text-align: center;
+      margin-bottom: 34px;
+      transition: all 0.35s ease;
+    }
+
+    main.has-results .hero-header {
+      display: none;
+    }
+
+    .hero-title {
+      font-size: clamp(32px, 5vw, 50px);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.15;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, var(--text-primary) 30%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-subtitle {
+      font-size: 16px;
+      color: var(--text-secondary);
+      max-width: 540px;
+      margin: 0 auto;
+      line-height: 1.5;
+    }
+
+    /* Search Bar */
+    .search-wrapper {
+      width: 100%;
+      max-width: 720px;
+      position: relative;
+      margin-bottom: 24px;
+    }
+
+    .search-bar {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      background: var(--input-bg);
+      border: 1.5px solid var(--border-color);
+      border-radius: 999px;
+      padding: 6px 8px 6px 22px;
+      box-shadow: var(--shadow-lg);
+      backdrop-filter: blur(20px);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+    }
+
+    .search-bar:focus-within {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 4px var(--accent-soft), var(--shadow-lg);
+      transform: translateY(-1px);
+    }
+
+    .search-icon {
+      color: var(--text-muted);
+      flex-shrink: 0;
+      margin-right: 12px;
+    }
+
+    #search-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-primary);
+      font-size: 16px;
+      height: 44px;
+      min-width: 0;
+    }
+
+    #search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .clear-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      margin-right: 4px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .clear-btn:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+    }
+
+    .clear-btn.visible {
+      display: flex;
+    }
+
+    .search-submit {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #ffffff;
+      border: none;
+      height: 44px;
+      padding: 0 24px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .search-submit:hover {
+      filter: brightness(1.08);
+      transform: scale(1.02);
+    }
+
+    .search-submit:active {
+      transform: scale(0.98);
+    }
+
+    /* Autocomplete Dropdown */
+    .suggestions-box {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 16px;
+      right: 16px;
+      background: var(--bg-secondary);
+      backdrop-filter: blur(24px);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      z-index: 40;
+      display: none;
+    }
+
+    .suggestions-box.active {
+      display: block;
+      animation: fadeSlideDown 0.18s ease-out;
+    }
+
+    .suggestion-item {
+      padding: 11px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text-primary);
+      transition: background 0.15s ease;
+    }
+
+    .suggestion-item:hover, .suggestion-item.selected {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Search Modes / DuckDuckGo Bangs */
+    .search-modes {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 38px;
+    }
+
+    .mode-pill {
+      background: var(--pill-bg);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .mode-pill:hover {
+      border-color: var(--accent);
+      color: var(--text-primary);
+    }
+
+    .mode-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Shortcuts Grid */
+    .shortcuts-section {
+      width: 100%;
+      max-width: 780px;
+      transition: opacity 0.3s ease;
+    }
+
+    main.has-results .shortcuts-section {
+      display: none;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding: 0 4px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .shortcuts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 14px;
+    }
+
+    .shortcut-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 16px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-primary);
+      position: relative;
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+    }
+
+    .shortcut-card:hover {
+      transform: translateY(-4px);
+      background: var(--bg-card-hover);
+      border-color: var(--accent);
+      box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.3);
+    }
+
+    .shortcut-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .shortcut-label {
+      font-size: 13px;
+      font-weight: 500;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 96px;
+    }
+
+    /* Results Container */
+    #results-area {
+      width: 100%;
+      max-width: 820px;
+      display: none;
+      flex-direction: column;
+      gap: 18px;
+      animation: fadeSlideUp 0.3s ease-out;
+    }
+
+    #results-area.visible {
+      display: flex;
+    }
+
+    .results-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+    }
+
+    .results-meta {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .results-meta strong {
+      color: var(--text-primary);
+    }
+
+    .external-ddg-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .action-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(249, 115, 22, 0.25);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .action-link:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* Instant Answer Card */
+    .instant-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-left: 4px solid var(--accent);
+      border-radius: 18px;
+      padding: 22px 24px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    .instant-thumb {
+      width: 88px;
+      height: 88px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: rgba(255,255,255,0.06);
+      flex-shrink: 0;
+    }
+
+    .instant-content {
+      flex: 1;
+    }
+
+    .instant-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .instant-heading {
+      font-size: 21px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+    }
+
+    .instant-text {
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+
+    .instant-source {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .instant-source:hover {
+      text-decoration: underline;
+    }
+
+    /* Result Cards */
+    .result-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 15px;
+      padding: 18px 22px;
+      transition: all 0.2s ease;
+    }
+
+    .result-card:hover {
+      background: var(--bg-card-hover);
+      border-color: rgba(249, 115, 22, 0.45);
+      transform: translateX(3px);
+    }
+
+    .result-url {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .result-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: #60a5fa;
+      text-decoration: none;
+      display: inline-block;
+      margin-bottom: 6px;
+      line-height: 1.35;
+      cursor: pointer;
+    }
+
+    [data-theme="light"] .result-title {
+      color: #2563eb;
+    }
+
+    .result-title:hover {
+      text-decoration: underline;
+    }
+
+    .result-snippet {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    /* Embedded DuckDuckGo Lite Frame */
+    .ddg-frame-wrapper {
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      display: none;
+      flex-direction: column;
+    }
+
+    .ddg-frame-wrapper.visible {
+      display: flex;
+    }
+
+    .ddg-frame-header {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      padding: 10px 16px;
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    #ddg-iframe {
+      width: 100%;
+      height: 540px;
+      border: none;
+      background: #fff;
+    }
+
+    /* Loader */
+    .loader {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 36px;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    .loader.visible {
+      display: flex;
+    }
+
+    .spinner {
+      width: 22px;
+      height: 22px;
+      border: 2.5px solid var(--border-color);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 24px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: var(--input-bg);
+      color: var(--text-primary);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .form-group input:focus {
+      border-color: var(--accent);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    /* In-Page Reader Modal Styles */
+    .reader-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 24px;
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    .reader-modal-backdrop.open {
+      display: flex;
+    }
+
+    .reader-modal-container {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 900px;
+      height: 85vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.8);
+      overflow: hidden;
+      animation: scaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .reader-modal-header {
+      padding: 16px 24px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .reader-modal-title-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .reader-modal-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 3px;
+      display: block;
+    }
+
+    #reader-modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .reader-modal-body {
+      flex: 1;
+      padding: 32px;
+      overflow-y: auto;
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--text-secondary);
+      background: var(--bg-card);
+    }
+
+    .reader-modal-body h1, .reader-modal-body h2, .reader-modal-body h3 {
+      color: var(--text-primary);
+      margin-top: 16px;
+      margin-bottom: 8px;
+    }
+
+    .reader-modal-body p {
+      margin-bottom: 14px;
+    }
+
+    .reader-modal-body a {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    footer {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      padding: 18px;
+      font-size: 12px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-color);
+      background: var(--bg-secondary);
+      backdrop-filter: blur(12px);
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes scaleUp {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @media (max-width: 640px) {
+      header { padding: 14px 18px; }
+      .brand-badge { display: none; }
+      .search-submit span { display: none; }
+      .search-submit { padding: 0 16px; }
+      .instant-card { flex-direction: column; }
+      .shortcuts-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Ambient Animated Background -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Header -->
+  <header>
+    <div class="brand" id="home-reset" title="Return to Search Home">
+      <div class="brand-logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+      </div>
+      <span class="brand-title">AetherSearch</span>
+      <span class="brand-badge">DuckDuckGo Engine</span>
+    </div>
+
+    <div class="nav-controls">
+      <button class="icon-btn" id="btn-home" title="Home">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+        <span>Home</span>
+      </button>
+      <button class="icon-btn" id="btn-theme" title="Toggle Dark/Light Theme">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+        <span id="theme-label">Light</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Search Experience -->
+  <main id="main-container">
+    <div class="hero-header">
+      <h1 class="hero-title">Search Freely. Zero Tracking.</h1>
+      <p class="hero-subtitle">Instant web answers powered directly by DuckDuckGo inside a fast, distraction-free standalone portal.</p>
+    </div>
+
+    <!-- Centered Search Bar -->
+    <div class="search-wrapper">
+      <form class="search-bar" id="search-form" autocomplete="off">
+        <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input type="text" id="search-input" placeholder="Search with DuckDuckGo or enter a URL..." aria-label="Search query" autofocus />
+        <button type="button" class="clear-btn" id="clear-btn" title="Clear search" aria-label="Clear search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+        <button type="submit" class="search-submit">
+          <span>Search</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+        </button>
+      </form>
+      <div class="suggestions-box" id="suggestions-box"></div>
+    </div>
+
+    <!-- Search Scopes / DuckDuckGo Bangs -->
+    <div class="search-modes" id="search-modes">
+      <button type="button" class="mode-pill active" data-bang="">All Web</button>
+      <button type="button" class="mode-pill" data-bang="!ddgi">Images</button>
+      <button type="button" class="mode-pill" data-bang="!ddgv">Videos</button>
+      <button type="button" class="mode-pill" data-bang="!ddgn">News</button>
+      <button type="button" class="mode-pill" data-bang="!w">Wikipedia</button>
+      <button type="button" class="mode-pill" data-bang="!gh">GitHub</button>
+    </div>
+
+    <!-- Quick-Access Shortcuts -->
+    <section class="shortcuts-section" id="shortcuts-section">
+      <div class="section-header">
+        <span class="section-title">Quick Access</span>
+        <button type="button" class="icon-btn" id="btn-add-shortcut" style="height: 28px; font-size: 12px; padding: 0 10px;">+ Add Shortcut</button>
+      </div>
+      <div class="shortcuts-grid" id="shortcuts-grid"></div>
+    </section>
+
+    <!-- Loading Indicator -->
+    <div class="loader" id="loader">
+      <div class="spinner"></div>
+      <span>Querying DuckDuckGo Instant Answers...</span>
+    </div>
+
+    <!-- In-Page Results Container -->
+    <section id="results-area" aria-live="polite">
+      <div class="results-toolbar">
+        <div class="results-meta" id="results-meta">Showing results</div>
+        <div class="external-ddg-actions">
+          <button type="button" class="action-link" id="toggle-ddg-frame">Toggle DuckDuckGo Web Frame</button>
+          <a class="action-link" id="open-ddg-newtab" href="https://duckduckgo.com/" target="_blank" rel="noopener noreferrer">Open in DuckDuckGo ↗</a>
+        </div>
+      </div>
+
+      <div id="instant-answer-slot"></div>
+      <div id="web-results-slot" style="display:flex; flex-direction:column; gap:14px;"></div>
+
+      <!-- Optional Embedded DuckDuckGo Lite Frame -->
+      <div class="ddg-frame-wrapper" id="ddg-frame-wrapper">
+        <div class="ddg-frame-header">
+          <span><strong>DuckDuckGo Live Portal</strong> (If blocked by browser X-Frame-Options, use the instant results above or "Open in DuckDuckGo ↗")</span>
+          <button type="button" class="icon-btn" id="close-ddg-frame" style="height:26px; font-size:11px; padding:0 8px;">Hide Frame</button>
+        </div>
+        <iframe id="ddg-iframe" title="DuckDuckGo Search Frame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add Shortcut Modal -->
+  <div class="modal-backdrop" id="shortcut-modal">
+    <div class="modal-card">
+      <div class="modal-title">Add Quick-Access Shortcut</div>
+      <div class="form-group">
+        <label for="sc-name">Site Name</label>
+        <input type="text" id="sc-name" placeholder="e.g., Khan Academy" />
+      </div>
+      <div class="form-group">
+        <label for="sc-url">URL</label>
+        <input type="text" id="sc-url" placeholder="e.g., https://www.khanacademy.org" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="icon-btn" id="sc-cancel">Cancel</button>
+        <button type="button" class="search-submit" id="sc-save" style="height:38px; padding:0 18px; font-size:13px;">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Page Reader Modal Viewer -->
+  <div class="reader-modal-backdrop" id="reader-modal">
+    <div class="reader-modal-container">
+      <div class="reader-modal-header">
+        <div class="reader-modal-title-wrap">
+          <span class="reader-modal-badge" id="reader-source-badge">AetherReader • In-Page Viewer</span>
+          <h3 id="reader-modal-title">Loading Page...</h3>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <button type="button" class="icon-btn" id="reader-newtab-btn" style="height:32px; font-size:12px; padding:0 10px;">Open External ↗</button>
+          <button type="button" class="icon-btn" id="reader-close-btn" style="height:32px; width:32px; padding:0; justify-content:center;">✕</button>
+        </div>
+      </div>
+      <div class="reader-modal-body" id="reader-modal-content">
+        <div class="loader visible"><div class="spinner"></div><span>Fetching page content inside AetherSearch...</span></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Standalone HTML Search Portal • Powered by DuckDuckGo API &amp; Open Knowledge • Zero Ads, Zero Trackers, Zero Forced Redirects
+  </footer>
+
+  <script>
+    (function() {
+      const htmlEl = document.documentElement;
+      const mainContainer = document.getElementById('main-container');
+      const searchForm = document.getElementById('search-form');
+      const searchInput = document.getElementById('search-input');
+      const clearBtn = document.getElementById('clear-btn');
+      const suggestionsBox = document.getElementById('suggestions-box');
+      const shortcutsGrid = document.getElementById('shortcuts-grid');
+      const resultsArea = document.getElementById('results-area');
+      const resultsMeta = document.getElementById('results-meta');
+      const instantSlot = document.getElementById('instant-answer-slot');
+      const webResultsSlot = document.getElementById('web-results-slot');
+      const loader = document.getElementById('loader');
+      const openDdgNewTab = document.getElementById('open-ddg-newtab');
+      const ddgFrameWrapper = document.getElementById('ddg-frame-wrapper');
+      const ddgIframe = document.getElementById('ddg-iframe');
+      const toggleDdgFrameBtn = document.getElementById('toggle-ddg-frame');
+      const closeDdgFrameBtn = document.getElementById('close-ddg-frame');
+
+      // Reader Modal Elements
+      const readerModal = document.getElementById('reader-modal');
+      const readerModalTitle = document.getElementById('reader-modal-title');
+      const readerSourceBadge = document.getElementById('reader-source-badge');
+      const readerModalContent = document.getElementById('reader-modal-content');
+      const readerCloseBtn = document.getElementById('reader-close-btn');
+      const readerNewTabBtn = document.getElementById('reader-newtab-btn');
+      let currentReaderUrl = '';
+
+      async function openInternalReader(url, title) {
+        currentReaderUrl = url;
+        readerModalTitle.textContent = title || url;
+        readerSourceBadge.textContent = 'AetherReader • In-Page Viewer';
+        readerModalContent.innerHTML = '<div class="loader visible"><div class="spinner"></div><span>Fetching page content inside AetherSearch...</span></div>';
+        readerModal.classList.add('open');
+
+        try {
+          if (url.includes('en.wikipedia.org')) {
+            const apiWiki = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(' — Wikipedia', ''))}`;
+            const res = await fetch(apiWiki);
+            if (res.ok) {
+              const data = await res.json();
+              readerModalContent.innerHTML = `
+                <h2>${escapeHtml(data.title)}</h2>
+                <p><strong>${escapeHtml(data.description || '')}</strong></p>
+                <p>${escapeHtml(data.extract || '')}</p>
+                <hr style="border:0; border-top:1px solid var(--border-color); margin:20px 0;">
+                <p style="font-size:13px; color:var(--text-muted);">Loaded securely inside AetherSearch without leaving or being redirected.</p>
+              `;
+              return;
+            }
+          }
+
+          const proxyUrl = `https://r.jina.ai/${url}`;
+          const res = await fetch(proxyUrl);
+          if (res.ok) {
+            const text = await res.text();
+            readerModalContent.innerHTML = `
+              <h2 style="margin-bottom:16px;">${escapeHtml(title)}</h2>
+              <div style="white-space: pre-wrap; font-family: inherit;">${escapeHtml(text.slice(0, 4500))}...</div>
+            `;
+          } else {
+            throw new Error('Reader fallback');
+          }
+        } catch (e) {
+          readerModalContent.innerHTML = `
+            <div style="text-align:center; padding:32px;">
+              <h3 style="margin-bottom:12px;">Viewing ${escapeHtml(title)}</h3>
+              <p style="margin-bottom:20px; color:var(--text-secondary);">This webpage restricts direct in-page text rendering. You can view it via DuckDuckGo results or open it in a new tab.</p>
+              <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="search-submit" style="display:inline-flex; text-decoration:none; padding:10px 24px; height:auto; margin:0 auto;">Open Page in New Tab ↗</a>
+            </div>
+          `;
+        }
+      }
+
+      readerCloseBtn.addEventListener('click', () => {
+        readerModal.classList.remove('open');
+        readerModalContent.innerHTML = '';
+      });
+
+      readerModal.addEventListener('click', (e) => {
+        if (e.target === readerModal) {
+          readerModal.classList.remove('open');
+          readerModalContent.innerHTML = '';
+        }
+      });
+
+      readerNewTabBtn.addEventListener('click', () => {
+        if (currentReaderUrl) {
+          window.open(currentReaderUrl, '_blank', 'noopener,noreferrer');
+        }
+      });
+
+      let activeBang = '';
+      let currentQuery = '';
+      let suggestTimeout = null;
+
+      // Default Popular Shortcuts
+      const defaultShortcuts = [
+        { name: 'DuckDuckGo', url: 'https://duckduckgo.com', color: '#de5833', letter: 'D' },
+        { name: 'Wikipedia', url: 'https://www.wikipedia.org', color: '#3366cc', letter: 'W' },
+        { name: 'GitHub', url: 'https://github.com', color: '#24292e', letter: 'G' },
+        { name: 'YouTube', url: 'https://www.youtube.com', color: '#ef4444', letter: 'Y' },
+        { name: 'Reddit', url: 'https://www.reddit.com', color: '#ff4500', letter: 'R' },
+        { name: 'Archive.org', url: 'https://archive.org', color: '#0d9488', letter: 'A' }
+      ];
+
+      function loadShortcuts() {
+        try {
+          const saved = localStorage.getItem('aether_ddg_shortcuts');
+          return saved ? JSON.parse(saved) : defaultShortcuts;
+        } catch (e) {
+          return defaultShortcuts;
+        }
+      }
+
+      function saveShortcuts(list) {
+        try {
+          localStorage.setItem('aether_ddg_shortcuts', JSON.stringify(list));
+        } catch (e) {}
+      }
+
+      function renderShortcuts() {
+        const list = loadShortcuts();
+        shortcutsGrid.innerHTML = '';
+        list.forEach((item) => {
+          const a = document.createElement('a');
+          a.className = 'shortcut-card';
+          a.href = item.url;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.innerHTML = `
+            <div class="shortcut-icon" style="background:${item.color || '#f97316'}">${escapeHtml(item.letter || item.name.charAt(0).toUpperCase())}</div>
+            <div class="shortcut-label">${escapeHtml(item.name)}</div>
+          `;
+          shortcutsGrid.appendChild(a);
+        });
+      }
+
+      function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Theme Management
+      const themeBtn = document.getElementById('btn-theme');
+      const themeLabel = document.getElementById('theme-label');
+      function setTheme(theme) {
+        htmlEl.setAttribute('data-theme', theme);
+        themeLabel.textContent = theme === 'dark' ? 'Light' : 'Dark';
+        try { localStorage.setItem('aether_ddg_theme', theme); } catch (e) {}
+      }
+
+      try {
+        const savedTheme = localStorage.getItem('aether_ddg_theme');
+        if (savedTheme) setTheme(savedTheme);
+      } catch (e) {}
+
+      themeBtn.addEventListener('click', () => {
+        const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        setTheme(next);
+      });
+
+      // Reset to Home
+      function resetToHome() {
+        searchInput.value = '';
+        clearBtn.classList.remove('visible');
+        suggestionsBox.classList.remove('active');
+        resultsArea.classList.remove('visible');
+        mainContainer.classList.remove('has-results');
+        ddgFrameWrapper.classList.remove('visible');
+        ddgIframe.src = 'about:blank';
+        searchInput.focus();
+      }
+
+      document.getElementById('home-reset').addEventListener('click', resetToHome);
+      document.getElementById('btn-home').addEventListener('click', resetToHome);
+
+      // Search Mode Pills
+      document.querySelectorAll('.mode-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          document.querySelectorAll('.mode-pill').forEach(p => p.classList.remove('active'));
+          pill.classList.add('active');
+          activeBang = pill.getAttribute('data-bang') || '';
+          if (searchInput.value.trim()) {
+            executeSearch(searchInput.value.trim());
+          }
+        });
+      });
+
+      // Input Clear Button & Live Autocomplete via DuckDuckGo AC JSONP
+      searchInput.addEventListener('input', () => {
+        const val = searchInput.value;
+        clearBtn.classList.toggle('visible', val.length > 0);
+        clearTimeout(suggestTimeout);
+        if (val.trim().length < 2) {
+          suggestionsBox.classList.remove('active');
+          return;
+        }
+        suggestTimeout = setTimeout(() => fetchSuggestions(val.trim()), 200);
+      });
+
+      clearBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        clearBtn.classList.remove('visible');
+        suggestionsBox.classList.remove('active');
+        searchInput.focus();
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.search-wrapper')) {
+          suggestionsBox.classList.remove('active');
+        }
+      });
+
+      // DuckDuckGo Autocomplete via JSONP callback
+      function fetchSuggestions(query) {
+        const cbName = 'ddg_ac_' + Date.now();
+        window[cbName] = function(data) {
+          delete window[cbName];
+          if (!Array.isArray(data) || data.length === 0) {
+            suggestionsBox.classList.remove('active');
+            return;
+          }
+          suggestionsBox.innerHTML = '';
+          data.slice(0, 6).forEach(item => {
+            const phrase = item.phrase || item;
+            if (!phrase) return;
+            const div = document.createElement('div');
+            div.className = 'suggestion-item';
+            div.innerHTML = `
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+              <span>${escapeHtml(phrase)}</span>
+            `;
+            div.addEventListener('click', () => {
+              searchInput.value = phrase;
+              clearBtn.classList.add('visible');
+              suggestionsBox.classList.remove('active');
+              executeSearch(phrase);
+            });
+            suggestionsBox.appendChild(div);
+          });
+          suggestionsBox.classList.add('active');
+        };
+
+        const script = document.createElement('script');
+        script.src = `https://duckduckgo.com/ac/?q=${encodeURIComponent(query)}&callback=${cbName}`;
+        script.onerror = () => { delete window[cbName]; };
+        document.body.appendChild(script);
+        setTimeout(() => script.remove(), 3000);
+      }
+
+      // JSONP Helper for DuckDuckGo Instant Answer API
+      function fetchDdgInstantAnswer(query) {
+        return new Promise((resolve) => {
+          const cbName = 'ddg_ia_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+          const timer = setTimeout(() => {
+            delete window[cbName];
+            resolve(null);
+          }, 4500);
+
+          window[cbName] = function(data) {
+            clearTimeout(timer);
+            delete window[cbName];
+            resolve(data);
+          };
+
+          const script = document.createElement('script');
+          script.src = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1&callback=${cbName}`;
+          script.onerror = () => {
+            clearTimeout(timer);
+            delete window[cbName];
+            resolve(null);
+          };
+          document.body.appendChild(script);
+          setTimeout(() => script.remove(), 5000);
+        });
+      }
+
+      // CORS-Enabled Open Knowledge Fallback (Wikipedia API)
+      async function fetchWikiFallback(query) {
+        try {
+          const url = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&utf8=&format=json&origin=*&srlimit=6`;
+          const res = await fetch(url);
+          if (!res.ok) return [];
+          const data = await res.json();
+          return (data.query && data.query.search) ? data.query.search : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      // Check if input is a direct URL
+      function looksLikeUrl(str) {
+        return /^(https?:\/\/)?([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(\/\S*)?$/.test(str) && !str.includes(' ');
+      }
+
+      // Main Search Execution (In-page results, no forced redirect)
+      async function executeSearch(rawQuery) {
+        const trimmed = rawQuery.trim();
+        if (!trimmed) return;
+
+        suggestionsBox.classList.remove('active');
+
+        const fullQuery = activeBang ? `${activeBang} ${trimmed}` : trimmed;
+        currentQuery = fullQuery;
+
+        mainContainer.classList.add('has-results');
+        resultsArea.classList.remove('visible');
+        loader.classList.add('visible');
+        instantSlot.innerHTML = '';
+        webResultsSlot.innerHTML = '';
+
+        const ddgUrl = `https://duckduckgo.com/?q=${encodeURIComponent(fullQuery)}`;
+        const ddgLiteUrl = `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(fullQuery)}`;
+        openDdgNewTab.href = ddgUrl;
+
+        if (ddgFrameWrapper.classList.contains('visible')) {
+          ddgIframe.src = ddgLiteUrl;
+        }
+
+        const [ddgData, wikiResults] = await Promise.all([
+          fetchDdgInstantAnswer(trimmed),
+          fetchWikiFallback(trimmed)
+        ]);
+
+        loader.classList.remove('visible');
+        resultsArea.classList.add('visible');
+        resultsMeta.innerHTML = `DuckDuckGo results for <strong>"${escapeHtml(fullQuery)}"</strong>`;
+
+        // Direct URL card if query is a domain
+        if (looksLikeUrl(trimmed)) {
+          const targetUrl = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+          const urlCard = document.createElement('div');
+          urlCard.className = 'result-card';
+          urlCard.innerHTML = `
+            <span class="result-url">${escapeHtml(targetUrl)}</span>
+            <a class="result-title" href="javascript:void(0);">Navigate directly to ${escapeHtml(trimmed)}</a>
+            <p class="result-snippet">Direct website address detected. Click above to view and read page content inside AetherSearch without leaving.</p>
+          `;
+          urlCard.querySelector('.result-title').addEventListener('click', () => {
+            openInternalReader(targetUrl, trimmed);
+          });
+          webResultsSlot.appendChild(urlCard);
+        }
+
+        // Render DuckDuckGo Instant Answer Card
+        if (ddgData && (ddgData.AbstractText || ddgData.Answer || ddgData.Definition)) {
+          const heading = ddgData.Heading || trimmed;
+          const summary = ddgData.AbstractText || ddgData.Answer || ddgData.Definition;
+          const sourceUrl = ddgData.AbstractURL || ddgData.DefinitionURL || ddgUrl;
+          const sourceName = ddgData.AbstractSource || 'DuckDuckGo Instant Answer';
+          const imgUrl = ddgData.Image ? (ddgData.Image.startsWith('http') ? ddgData.Image : `https://duckduckgo.com${ddgData.Image}`) : '';
+
+          instantSlot.innerHTML = `
+            <div class="instant-card">
+              ${imgUrl ? `<img class="instant-thumb" src="${escapeHtml(imgUrl)}" alt="${escapeHtml(heading)}" />` : ''}
+              <div class="instant-content">
+                <span class="instant-badge">DuckDuckGo Instant Answer • ${escapeHtml(sourceName)}</span>
+                <h2 class="instant-heading">${escapeHtml(heading)}</h2>
+                <p class="instant-text">${escapeHtml(summary)}</p>
+                <a class="instant-source" href="javascript:void(0);">Read full article on ${escapeHtml(sourceName)}</a>
+              </div>
+            </div>
+          `;
+          instantSlot.querySelector('.instant-source').addEventListener('click', () => {
+            openInternalReader(sourceUrl, heading);
+          });
+        }
+
+        // Render DuckDuckGo Related Topics (Opens in internal AetherReader modal)
+        if (ddgData && Array.isArray(ddgData.RelatedTopics)) {
+          const flatTopics = [];
+          ddgData.RelatedTopics.forEach(item => {
+            if (item.FirstURL && item.Text) {
+              flatTopics.push(item);
+            } else if (Array.isArray(item.Topics)) {
+              item.Topics.forEach(sub => {
+                if (sub.FirstURL && sub.Text) flatTopics.push(sub);
+              });
+            }
+          });
+
+          flatTopics.slice(0, 6).forEach(topic => {
+            const titleSplit = topic.Text.split(' - ');
+            const title = titleSplit[0] || topic.Text;
+            const snippet = titleSplit.length > 1 ? titleSplit.slice(1).join(' - ') : topic.Text;
+            const card = document.createElement('div');
+            card.className = 'result-card';
+            card.innerHTML = `
+              <span class="result-url">${escapeHtml(topic.FirstURL)}</span>
+              <a class="result-title" href="javascript:void(0);">${escapeHtml(title)}</a>
+              <p class="result-snippet">${escapeHtml(snippet)}</p>
+            `;
+            card.querySelector('.result-title').addEventListener('click', () => {
+              openInternalReader(topic.FirstURL, title);
+            });
+            webResultsSlot.appendChild(card);
+          });
+        }
+
+        // Render Open Knowledge Articles (Opens in internal AetherReader modal)
+        if (wikiResults.length > 0) {
+          wikiResults.slice(0, 5).forEach(item => {
+            const pageUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, '_'))}`;
+            const cleanSnippet = item.snippet.replace(/<\/?[^>]+(>|$)/g, '');
+            const card = document.createElement('div');
+            card.className = 'result-card';
+            card.innerHTML = `
+              <span class="result-url">${escapeHtml(pageUrl)}</span>
+              <a class="result-title" href="javascript:void(0);">${escapeHtml(item.title)} — Wikipedia</a>
+              <p class="result-snippet">${escapeHtml(cleanSnippet)}...</p>
+            `;
+            card.querySelector('.result-title').addEventListener('click', () => {
+              openInternalReader(pageUrl, item.title);
+            });
+            webResultsSlot.appendChild(card);
+          });
+        }
+
+        // Direct DuckDuckGo Full Web Search result card (opens in in-page DuckDuckGo frame)
+        const ddgFallbackCard = document.createElement('div');
+        ddgFallbackCard.className = 'result-card';
+        ddgFallbackCard.innerHTML = `
+          <span class="result-url">https://duckduckgo.com/?q=${escapeHtml(fullQuery)}</span>
+          <a class="result-title" href="javascript:void(0);">View Full DuckDuckGo Web Results for "${escapeHtml(fullQuery)}"</a>
+          <p class="result-snippet">Explore live web pages, images, news, and videos directly inside AetherSearch without leaving or being redirected.</p>
+        `;
+        ddgFallbackCard.querySelector('.result-title').addEventListener('click', () => {
+          ddgFrameWrapper.classList.add('visible');
+          ddgIframe.src = `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(fullQuery)}`;
+          ddgFrameWrapper.scrollIntoView({ behavior: 'smooth' });
+        });
+        webResultsSlot.appendChild(ddgFallbackCard);
+      }
+
+      searchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        executeSearch(searchInput.value);
+      });
+
+      // Toggle Embedded DuckDuckGo Frame
+      toggleDdgFrameBtn.addEventListener('click', () => {
+        const isVisible = ddgFrameWrapper.classList.toggle('visible');
+        if (isVisible && currentQuery) {
+          ddgIframe.src = `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(currentQuery)}`;
+        }
+      });
+
+      closeDdgFrameBtn.addEventListener('click', () => {
+        ddgFrameWrapper.classList.remove('visible');
+      });
+
+      // Custom Shortcut Modal Logic
+      const modal = document.getElementById('shortcut-modal');
+      const scName = document.getElementById('sc-name');
+      const scUrl = document.getElementById('sc-url');
+
+      document.getElementById('btn-add-shortcut').addEventListener('click', () => {
+        scName.value = '';
+        scUrl.value = '';
+        modal.classList.add('open');
+        scName.focus();
+      });
+
+      document.getElementById('sc-cancel').addEventListener('click', () => {
+        modal.classList.remove('open');
+      });
+
+      document.getElementById('sc-save').addEventListener('click', () => {
+        const name = scName.value.trim();
+        let url = scUrl.value.trim();
+        if (!name || !url) return;
+        if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+
+        const palette = ['#f97316', '#6366f1', '#10b981', '#ec4899', '#0ea5e9', '#8b5cf6'];
+        const color = palette[Math.floor(Math.random() * palette.length)];
+        const list = loadShortcuts();
+        list.push({ name, url, color, letter: name.charAt(0).toUpperCase() });
+        saveShortcuts(list);
+        renderShortcuts();
+        modal.classList.remove('open');
+      });
+
+      renderShortcuts();
+    })();
+  </script>
+</body>
+</html>
